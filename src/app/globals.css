@@ -304,6 +304,52 @@ textarea {
 .quote-form {
   container: quote-fields / inline-size;
 }
+/* The form is asked in two steps. A checkbox in the form says which one shows: unticked is the car, ticked
+   is who to ring back. The price field is in neither step, so it is on screen for both. */
+.quote-step,
+.quote-actions {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+}
+.quote-steps-switch:not(:checked) ~ :is(.quote-step-you, .quote-actions-you),
+.quote-steps-switch:checked ~ :is(.quote-step-car, .quote-actions-car) {
+  display: none;
+}
+/* Only where the script never ran, so Next was not checked: a car field the browser will refuse stays on
+   screen, where the browser can point at it. It stays while the cursor is in it, so it cannot vanish mid-word. */
+.quote-steps-switch:checked ~ .quote-step-car:is(:has(.field:invalid), :focus-within) {
+  display: grid;
+}
+.quote-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-navy);
+}
+.quote-step-count {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.quote-step-bar {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.quote-step-bar > span {
+  height: 4px;
+  background: #c9cbe9;
+}
+.quote-step-bar > .quote-step-bar-on {
+  background: var(--color-logo);
+}
 .quote-field-row {
   grid-template-columns: minmax(0, 1fr);
 }
