@@ -63,9 +63,13 @@ describe("titles and descriptions", () => {
   });
 });
 
-// "cash for cars brisbane" was ranking on /cash-for-cars, because the site's own links called that page
-// "Cash for cars". The homepage owns the phrase. /cash-for-cars is the page about how the sale works.
-describe("the homepage owns 'cash for cars Brisbane'", () => {
+// Two pages carry "cash for cars Brisbane", and each has its own job. The homepage is the Brisbane hub: its
+// title and h1 are the bare phrase, and every link that reads "cash for cars Brisbane" goes to it.
+// /cash-for-cars is the page about how the sale works. Until 30 November 2026 the phrase was kept off that
+// page. In Search Console for 21 to 27 November 2026 every impression for the search landed there all the
+// same (80, at position 17.4) and none on the homepage, so its title, h1, description and opening paragraph
+// now carry the phrase next to "sell your car". No other page may carry it.
+describe("'cash for cars Brisbane' on the homepage and /cash-for-cars", () => {
   const headTerm = /cash for cars\s+(in\s+)?brisbane/i;
 
   it("carries the phrase in its title, h1, description, FAQ heading and schema", async () => {
@@ -81,12 +85,35 @@ describe("the homepage owns 'cash for cars Brisbane'", () => {
     assert.equal(service?.url, `${site.url}/`);
   });
 
-  it("leaves the phrase out of the title and h1 of /cash-for-cars", async () => {
+  it("carries the phrase in the title, h1, description and opening paragraph of /cash-for-cars", async () => {
     const meta = await metadataOf("/cash-for-cars");
     const html = await htmlOf("/cash-for-cars");
-    assert.equal(meta.title, "Sell Your Car for Cash in Brisbane");
-    assert.deepEqual(headings(html, 1), ["Sell your car for cash in Brisbane"]);
-    assert.doesNotMatch(String(meta.title), headTerm);
+    assert.equal(meta.title, "Cash for Cars Brisbane: Sell Your Car");
+    assert.deepEqual(headings(html, 1), ["Cash for cars Brisbane: sell your car for cash"]);
+    assert.match(meta.description ?? "", /cash for cars Brisbane/);
+    // The paragraph straight under the h1. It gained the phrase and kept what it already said about the sale.
+    const opening = tidy(text(html.match(/<\/h1><p\b[^>]*>(.*?)<\/p>/)?.[1] ?? ""));
+    assert.match(opening, /Cash for cars Brisbane works like this/);
+    for (const kept of [
+      "sell your car for cash in Brisbane",
+      "the make, model, year and condition",
+      "a firm price, usually within the hour",
+      "in cash or by bank transfer before the car leaves",
+      "towing is free",
+      "Pickups are usually within a day or two",
+    ]) {
+      assert.ok(opening.includes(kept), `the opening paragraph of /cash-for-cars no longer says "${kept}"`);
+    }
+  });
+
+  it("keeps the title and description of /cash-for-cars different from the homepage's", async () => {
+    const home = await metadataOf("/");
+    const meta = await metadataOf("/cash-for-cars");
+    // The homepage's title is written out in full. This page's gets the site name from the layout's template.
+    assert.notEqual(`${meta.title} | ${site.name}`, (home.title as { absolute: string }).absolute);
+    assert.notEqual(meta.title, "Cash for Cars Brisbane");
+    assert.notEqual(meta.description, home.description);
+    assert.notDeepEqual(headings(await htmlOf("/cash-for-cars"), 1), headings(await htmlOf("/"), 1));
   });
 
   it("points every link that reads 'cash for cars Brisbane' at the homepage", async () => {
@@ -116,18 +143,23 @@ describe("the homepage owns 'cash for cars Brisbane'", () => {
     assert.ok(linksIn(footer).some((link) => link.href === "/" && link.label === "Cash for cars Brisbane"));
   });
 
-  // The tests above check /cash-for-cars. Since the 28 November 2026 ownership pass every other page is held to the same rule.
+  // Since the 28 November 2026 ownership pass every page but the homepage is held to this rule. /cash-for-cars
+  // is let off for its title, description and h1 only, which the tests above pin. Its schema is still named
+  // for the sale, so the homepage's Service stays the only one named "Cash for Cars Brisbane".
   it("leaves the phrase out of every other page's title, h1, description and schema name", async () => {
     for (const route of routes.filter((r) => r.path !== "/")) {
       const meta = await metadataOf(route.path);
       const html = await htmlOf(route.path);
-      assert.doesNotMatch(JSON.stringify(meta.title), headTerm, `${route.path}: the title carries the homepage's phrase`);
-      assert.doesNotMatch(meta.description ?? "", headTerm, `${route.path}: the description carries the homepage's phrase`);
-      for (const h1 of headings(html, 1)) assert.doesNotMatch(h1, headTerm, `${route.path}: the h1 carries the homepage's phrase`);
+      if (route.path !== "/cash-for-cars") {
+        assert.doesNotMatch(JSON.stringify(meta.title), headTerm, `${route.path}: the title carries the phrase`);
+        assert.doesNotMatch(meta.description ?? "", headTerm, `${route.path}: the description carries the phrase`);
+        for (const h1 of headings(html, 1)) assert.doesNotMatch(h1, headTerm, `${route.path}: the h1 carries the phrase`);
+      }
       for (const node of jsonLdIn(html).filter((n) => n["@type"] === "Service" || n["@type"] === "WebPage")) {
         assert.doesNotMatch(String(node.name), headTerm, `${route.path}: its ${node["@type"]} schema is named "${node.name}"`);
       }
     }
+    assert.equal(jsonLdIn(await htmlOf("/cash-for-cars")).find((node) => node["@type"] === "Service")?.name, "Sell your car for cash");
   });
 
   it("gives the phrase to no menu link but one to the homepage", () => {
@@ -136,11 +168,14 @@ describe("the homepage owns 'cash for cars Brisbane'", () => {
     }
   });
 
-  it("lists only the homepage under the phrase in llms.txt", async () => {
+  // llms.txt lists each service page under its h1, so /cash-for-cars is listed under its new one.
+  it("lists only the homepage and /cash-for-cars under the phrase in llms.txt", async () => {
     const entries = [...(await llmsTxt().text()).matchAll(/^- \[([^\]]+)\]\(([^)]+)\)/gm)].map((m) => ({ label: m[1], url: m[2] }));
     assert.ok(entries.length >= 20, `only ${entries.length} pages are listed in llms.txt`);
-    assert.deepEqual(entries.filter((entry) => headTerm.test(entry.label)), [{ label: "Cash for cars Brisbane", url: `${site.url}/` }]);
-    assert.equal(entries.find((entry) => entry.url === `${site.url}/cash-for-cars`)?.label, "Sell your car for cash in Brisbane");
+    assert.deepEqual(entries.filter((entry) => headTerm.test(entry.label)), [
+      { label: "Cash for cars Brisbane", url: `${site.url}/` },
+      { label: "Cash for cars Brisbane: sell your car for cash", url: `${site.url}/cash-for-cars` },
+    ]);
   });
 });
 
@@ -327,6 +362,37 @@ describe("/locations hub", () => {
       assert.ok(linksIn(html).some((link) => link.href === `/locations/${area.slug}` && link.label === `Cash for cars ${area.name}`), `no "Cash for cars ${area.name}" link`);
       assert.ok(words.includes(`The full list is on the ${area.name} page`), `the hub does not say where ${area.name}'s full list is`);
     });
+  });
+
+  // In Search Console for 21 to 27 November 2026 the hub took "cash for cars logan" at position 11.7 and the
+  // Logan page, which owns that search, at 40.8. The hub hands the search on from inside a sentence.
+  it("links to the Logan page as 'cash for cars Logan' from inside a sentence in the Logan card", async () => {
+    const html = await htmlOf("/locations");
+    const card = [...html.matchAll(/<li\b[^>]*>(.*?)<\/li>/g)].map((m) => m[1]).find((item) => headings(item, 2)[0] === "Logan, QLD") ?? "";
+    const sentences = [...card.matchAll(/<p\b[^>]*>(.*?)<\/p>/g)].map((m) => m[1]).filter((p) => linksIn(p).length > 0);
+    assert.equal(sentences.length, 1, "the Logan card has no paragraph with a link in it, or more than one");
+    assert.deepEqual(linksIn(sentences[0]), [{ href: "/locations/logan", label: "cash for cars Logan" }]);
+    assert.ok(tidy(text(sentences[0])).endsWith("For Logan prices and how a pickup works, see cash for cars Logan."));
+  });
+
+  it("points every link that reads 'cash for cars Logan' at the Logan page", async () => {
+    let found = 0;
+    const check = (where: string, html: string) => {
+      for (const link of linksIn(html)) {
+        if (!/cash for cars\s+(in\s+)?logan/i.test(link.label) || link.label.length >= 60) continue;
+        found += 1;
+        assert.equal(link.href, "/locations/logan", `${where}: "${link.label}" goes to ${link.href}`);
+      }
+    };
+    check("header", header);
+    check("footer", footer);
+    await everyPage(check);
+    assert.ok(found > 0, 'no link reads "cash for cars Logan"');
+  });
+
+  it("leaves the title and h1 of the Logan page as they were", async () => {
+    assert.equal((await metadataOf("/locations/logan")).title, "Cash for Cars Logan, Free Car Removal");
+    assert.deepEqual(headings(await htmlOf("/locations/logan"), 1), ["Cash for cars in Logan, with free car removal"]);
   });
 
   it("leaves the full list on each area page", async () => {
