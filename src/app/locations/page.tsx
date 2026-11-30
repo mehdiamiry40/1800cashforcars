@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ValuationNote } from "@/components/AreaPage";
+import { RichText, ValuationNote } from "@/components/AreaPage";
 import { CallUsAndTerms } from "@/components/Blocks";
 import { ArrowIcon, PinIcon } from "@/components/icons";
 import { PageShell } from "@/components/PageShell";
+import type { CopyParagraph } from "@/lib/copy";
 import { areaHref, areas, pageOpenGraph } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,6 +22,17 @@ const brisbaneIntro =
 // The hub names a few suburbs for each area and leaves the full list to that area's own page. With every
 // suburb printed here, the hub was outranking the Logan and Ipswich pages for their own searches.
 const SUBURB_SAMPLE = 6;
+
+// A sentence in an area's card that links to the area's page in the words people search for it. In
+// Search Console for 21 to 27 November 2026 this hub took 28 impressions for "cash for cars logan" at
+// position 11.7, while the Logan page, which owns that search, took 32 at position 40.8. The link sits
+// inside a sentence so the hub sends that search on to the Logan page.
+const cardNotes: Record<string, CopyParagraph> = {
+  logan: {
+    text: "For Logan prices and how a pickup works, see cash for cars Logan.",
+    links: [{ phrase: "cash for cars Logan", href: "/locations/logan" }],
+  },
+};
 
 // Pages that sit under an area without being its main page. Listed here so the hub links to them.
 const morePages: Record<string, { href: string; label: string }[]> = {
@@ -49,7 +61,15 @@ export default function LocationsPage() {
               <PinIcon aria-hidden="true" className="h-6 w-6 shrink-0 text-brand" />
               {a.name}, {a.state}
             </h2>
-            <p className="mt-3">{a.local?.intro ?? brisbaneIntro}</p>
+            <p className="mt-3">
+              {a.local?.intro ?? brisbaneIntro}
+              {cardNotes[a.slug] && (
+                <>
+                  {" "}
+                  <RichText text={cardNotes[a.slug].text} links={cardNotes[a.slug].links} />
+                </>
+              )}
+            </p>
             <p className="mt-3 text-[15px]">
               <span className="font-semibold">Suburbs include:</span> {a.suburbs.slice(0, SUBURB_SAMPLE).join(", ")}.
               {a.suburbs.length > SUBURB_SAMPLE || a.href ? ` The full list is on the ${a.name} ${a.href ? "pages" : "page"}:` : null}

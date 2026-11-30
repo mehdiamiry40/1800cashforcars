@@ -7,21 +7,24 @@ const PHONE = "tel:+61423514111";
 
 export const cashForCarsPage: ContentPage = {
   slug: "cash-for-cars",
-  updated: "2026-11-26T11:35:18+10:00",
-  // The process page for "sell your car for cash in Brisbane". The homepage owns "cash for cars
-  // Brisbane", so that phrase is never this page's title, H1, label or opening line, and it links
-  // back to "/". The label is what the breadcrumb, the related links and the FAQ heading call this page.
+  updated: "2026-11-30T10:09:00+10:00",
+  // The process page: how a sale works. In Search Console for 21 to 27 November 2026 every impression
+  // for "cash for cars brisbane" landed here (80, at position 17.4) and none on the homepage, so since
+  // 30 November the title, the H1, the description and the opening paragraph carry the phrase next to
+  // "sell your car". The title must never be the homepage's own, "Cash for Cars Brisbane". A link that
+  // reads "cash for cars Brisbane" still goes to "/", and the label keeps the old name: it is what the
+  // breadcrumb, the related links, the schema and the FAQ heading call this page.
   intro:
-    "Yes, you can sell your car for cash in Brisbane. Tell us the make, model, year and condition, and we send a firm price, usually within the hour. If you accept, we collect from your address, pay you in cash or by bank transfer before the car leaves, and towing is free. Pickups are usually within a day or two.",
+    "Yes, you can sell your car for cash in Brisbane. Cash for cars Brisbane works like this: tell us the make, model, year and condition, and we send a firm price, usually within the hour. If you accept, we collect from your address, pay you in cash or by bank transfer before the car leaves, and towing is free. Pickups are usually within a day or two.",
   introNote: {
     text: "This page is the sale, step by step. For what we buy and pay across the city, see cash for cars Brisbane.",
     links: [{ phrase: "cash for cars Brisbane", href: "/" }],
   },
-  title: "Sell your car for cash in Brisbane",
+  title: "Cash for cars Brisbane: sell your car for cash",
   label: "Sell your car for cash",
-  metaTitle: "Sell Your Car for Cash in Brisbane",
+  metaTitle: "Cash for Cars Brisbane: Sell Your Car",
   description:
-    "Sell your car for cash in Brisbane: send the make, model and year, get a firm price usually within the hour, and be paid before the car leaves. Free tow.",
+    "How cash for cars Brisbane works: send the make, model and year, get a firm price usually within the hour, and be paid before the car leaves. Free tow.",
   blocks: [],
   sections: [
     {
