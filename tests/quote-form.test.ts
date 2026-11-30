@@ -5,6 +5,8 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import QuotePage from "../src/app/quote/page";
 import { QuoteForm, QuoteFormHeading } from "../src/components/QuoteForm";
+import { QUOTE_HONEYPOT_FIELD } from "../src/lib/quote-spam";
+import { QUOTE_STEPS, quoteStepErrors } from "../src/lib/quote-steps";
 
 // The owner's rules for the quote card. Each has been changed by an earlier edit and had to be put back.
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
@@ -26,6 +28,10 @@ function render(element: ReactElement): string {
 const heading = render(createElement(QuoteFormHeading, { className: "h-sub" }));
 const form = render(createElement(QuoteForm));
 const field = (name: string) => form.match(new RegExp(`<(?:input|textarea)[^>]*\\sname="${name}"[^>]*>`))?.[0] ?? "";
+// The two steps as the server sends them, and what is left of the form with them taken out.
+const STEP = /<fieldset[^>]*class="quote-step [^"]*"[^>]*>(.*?)<\/fieldset>/g;
+const steps = [...form.matchAll(STEP)].map((m) => m[1]);
+const outsideSteps = form.replace(STEP, "");
 
 describe("quote card", () => {
   it("is headed exactly 'Get a free quote (Instant)', with nothing else in the heading", () => {
@@ -48,12 +54,104 @@ describe("quote card", () => {
     assert.doesNotMatch(field("email"), /\srequired/);
   });
 
-  // Nothing folds the price, or any other field, away on a phone: no wrapper, no toggle, no rule for either.
-  it("has no fold or toggle around the optional fields", () => {
-    assert.doesNotMatch(form, /quote-more|aria-expanded|Add email/);
+  // Nothing folds the price away: no wrapper, no toggle, no rule for either. The two steps are the one thing
+  // that hides fields, and the price is in neither of them.
+  it("keeps the price on screen for both steps, with no fold or toggle around it", () => {
+    assert.doesNotMatch(form, /quote-more|aria-expanded|<details|Add email/);
+    assert.equal(steps.length, 2);
+    for (const step of steps) assert.doesNotMatch(step, /name="expected"/, "the price is inside a step, so it is hidden with it");
+    assert.match(outsideSteps, /name="expected"/);
+    // The label around the price is not hidden, and neither is the field.
+    const label = outsideSteps.match(/<label[^>]*>(?:(?!<\/label>).)*name="expected".*?<\/label>/)?.[0] ?? "";
+    assert.ok(label, "the price field has no label around it");
+    assert.doesNotMatch(label, /\shidden\b|class="[^"]*\bhidden\b|type="hidden"/);
     const css = readFileSync("src/app/globals.css", "utf8");
     assert.doesNotMatch(css, /quote-more/);
     assert.match(css, /\.quote-instant\s*\{/);
+    // The step switch hides the two steps and their buttons, and nothing else.
+    const hidden = [...css.matchAll(/([^{}]*)\{\s*display: none;\s*\}/g)].map((m) => m[1].trim()).filter((selector) => selector.includes("quote-steps-switch"));
+    assert.deepEqual(hidden, [".quote-steps-switch:not(:checked) ~ :is(.quote-step-you, .quote-actions-you),\n.quote-steps-switch:checked ~ :is(.quote-step-car, .quote-actions-car)"]);
+  });
+});
+
+// The form is asked in two steps: the car, then who to ring back.
+describe("quote form steps", () => {
+  const names = (html: string) => [...html.matchAll(/<(?:input|textarea)[^>]*\sname="([^"]+)"/g)].map((m) => m[1]);
+  const answers = (values: Record<string, string>) => (name: string) => values[name] ?? "";
+  const now = new Date("2026-11-30T00:00:00Z");
+
+  it("asks for the car on step 1 and for who to ring back on step 2", () => {
+    assert.deepEqual(names(steps[0]), ["make", "model", "year", "address", "description"]);
+    assert.deepEqual(names(steps[1]), ["name", "phone", "email"]);
+    assert.deepEqual(names(steps[0]), [...QUOTE_STEPS[0]]);
+    assert.deepEqual(names(steps[1]), [...QUOTE_STEPS[1]]);
+    // Nothing the form sent before is missing, and the spam trap, page and timing fields are still there.
+    assert.deepEqual(names(form).sort(), ["address", "description", "e", "email", "expected", "make", "model", "name", "page", "phone", QUOTE_HONEYPOT_FIELD, "year"].sort());
+  });
+
+  it("opens on step 1: the switch that shows step 2 is not ticked", () => {
+    const stepSwitch = form.match(/<input[^>]*class="quote-steps-switch"[^>]*>/)?.[0] ?? "";
+    assert.ok(stepSwitch, "the step switch is missing");
+    assert.doesNotMatch(stepSwitch, /\schecked|\sname=/);
+    assert.ok(form.indexOf(stepSwitch) < form.indexOf("<fieldset"), "the switch must come before the steps it shows and hides");
+  });
+
+  it("heads each step with its place in the form, in something that is not an h1 to h6", () => {
+    const heads = steps.map((step) => step.match(/^<div id="([^"]+)" role="heading" aria-level="3" tabindex="-1"[^>]*>(.*?)<\/div>/));
+    assert.deepEqual(heads.map((head) => text(head?.[2] ?? "")), ["Step 1 of 2 Car details", "Step 2 of 2 Your details"]);
+    assert.doesNotMatch(form, /<h[1-6]\b/);
+    // Each step is a group named by its heading.
+    for (const [i, head] of heads.entries()) assert.ok(form.includes(`aria-labelledby="${head?.[1]}"`), `step ${i + 1} is not named by its heading`);
+  });
+
+  it("has Next on step 1, and the send button and Back on step 2", () => {
+    const actions = (name: string) => form.match(new RegExp(`<div class="quote-actions ${name}">(.*?)</div>`))?.[1] ?? "";
+    assert.equal(text(actions("quote-actions-car")), "Next");
+    assert.match(actions("quote-actions-you"), /<button type="submit"[^>]*>Get a free quote</);
+    assert.equal(text(actions("quote-actions-you")), "Get a free quoteBack");
+  });
+
+  it("gives two forms on one page different ids", () => {
+    const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const both = ids(render(createElement("div", null, createElement(QuoteForm), createElement(QuoteForm))));
+    assert.ok(ids(form).length >= 3, "the form has lost its ids");
+    assert.equal(both.length, ids(form).length * 2);
+    assert.equal(new Set(both).size, both.length);
+  });
+
+  it("stops an empty step 1 with a message for each required car field", () => {
+    assert.deepEqual(quoteStepErrors(0, answers({}), now), {
+      make: "Enter the make.",
+      model: "Enter the model.",
+      year: "Enter a 4-digit year.",
+      address: "Enter the suburb where the car is.",
+    });
+    assert.deepEqual(quoteStepErrors(0, answers({ make: " ", model: "Corolla", year: "1900", address: "Logan" }), now), {
+      make: "Enter the make.",
+      year: "Enter a year from 1950 to 2027.",
+    });
+  });
+
+  it("lets step 1 through with the car filled in, whatever step 2 holds", () => {
+    assert.deepEqual(quoteStepErrors(0, answers({ make: "Toyota", model: "Corolla", year: "2012", address: "Logan" }), now), {});
+  });
+
+  it("checks name, mobile and email on step 2, and leaves the email optional", () => {
+    assert.deepEqual(quoteStepErrors(1, answers({}), now), {
+      name: "Enter your name.",
+      phone: "Enter a mobile number with at least 8 digits. Spaces are fine.",
+    });
+    assert.deepEqual(quoteStepErrors(1, answers({ name: "Sam", phone: "0400 000 000", email: "sam@" }), now), {
+      email: "Enter a valid email address, or leave it blank.",
+    });
+    assert.deepEqual(quoteStepErrors(1, answers({ name: "Sam", phone: "0400 000 000" }), now), {});
+  });
+
+  it("pre-fills the car on step 1 from an AutoVal valuation", () => {
+    const filled = render(createElement(QuoteForm, { variant: "compact", defaults: { make: "Toyota", model: "Corolla", year: "2012", description: "Runs, no damage" } }));
+    const car = filled.match(/<fieldset[^>]*>(.*?)<\/fieldset>/)?.[1] ?? "";
+    for (const value of ["Toyota", "Corolla", "2012"]) assert.match(car, new RegExp(`value="${value}"`));
+    assert.match(car, /<textarea[^>]*>Runs, no damage<\/textarea>/);
   });
 });
 
