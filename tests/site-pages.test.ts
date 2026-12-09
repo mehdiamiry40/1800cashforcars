@@ -331,7 +331,7 @@ describe("reviews", () => {
     assert.doesNotMatch(html, /<blockquote/);
   });
 
-  // The reviews are on the A Plus Car Removal listing. The line under the quote heading read "438 reviews on
+  // The reviews are on the A Plus Car Removal listing. The line under the quote heading read "<count> reviews on
   // Google" with five stars and no name, beside this brand's form (9 December 2026 spam-policy audit).
   it("shows the reviews line under the heading of every quote card that carries the contract heading", async () => {
     const line = `${site.googleRating.count} reviews on Google for ${site.googleBusinessName}`;
