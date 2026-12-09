@@ -6,7 +6,7 @@ Website for [1800cashforcars.com.au](https://1800cashforcars.com.au): Next.js (A
 - **Business details** (`src/lib/site.ts`): phone, hours, ABN, address, service areas, FAQs, reviews, headline payout.
   - `showEmail`: keep `false` until the `quotes@` mailbox or forwarding exists. Otherwise customer emails bounce.
   - `reviews`: add real customer reviews only. The reviews section appears automatically when this has entries.
-  - `googleBusinessUrl` / `googleBusinessName`: the Google Business Profile (listed as A Plus Car Removal). Adds a "Read A Plus Car Removal's reviews on Google" band on the homepage and links the profile in the structured data. Keep `address` identical to the profile (79B). The Google rating is plain text only, never AggregateRating markup.
+  - `googleBusinessUrl` / `googleBusinessName`: the Google Business Profile (listed as A Plus Car Removal). Adds a "Read A Plus Car Removal's reviews on Google" band on the homepage and links the profile in the structured data. Keep `address` identical to the profile (79B). The Google rating is plain text only, never AggregateRating markup. Wherever the review count is shown it names the listing: the line under the quote heading reads "438 reviews on Google for A Plus Car Removal" (`googleReviewsLabel` in `src/components/GoogleReviewsSignal.tsx`).
   - `areas[].local`: the intro, pickup notes and FAQs that make each `/locations/<slug>` page specific to that area.
 - **Service pages** (`src/lib/content.ts`): Cash for cars, Car removals, Services, Cash for trucks, Scrap car removal, Car wreckers, Car disposal.
   - Each page has an `updated` date. That is the page's lastmod in the sitemap. When you edit one page's copy, change that page's date and leave the others, so only the edited URL gets a new lastmod.
@@ -69,7 +69,7 @@ Make, model and year are separate required form fields. The live table has no co
 ## Platform
 - Vercel Web Analytics is on (no cookies).
 - www redirects to the bare domain. Security headers, including a strict Content-Security-Policy, are set in `next.config.ts`. On Vercel, `scripts/csp-adapter.mjs` fills inline-script hashes into the routing object before the deployment config is written. `scripts/csp-hashes.ts` checks that output. Production bundles may mention `vercel.live` only behind the `__vercel_toolbar=1` cookie; that opt-in is not allowlisted and is not loaded for public visitors.
-- Structured data: AutomotiveBusiness, FAQPage and BreadcrumbList.
+- Structured data: AutomotiveBusiness, Service, FAQPage and BreadcrumbList. A service page whose copy does not promise free pickup for every job sets `schemaOffer` (the truck page does), so its Service schema says no more than the page.
 - Sitemap, robots, social share image, app icons and web manifest are generated in `src/app`.
 - Sitemap dates: every date is set by hand and none comes from git or the build. The service pages carry their own `updated` date (see above). Every other page has a date in `src/lib/page-dates.ts`. Change a page's date only when its copy, its title or description, or its schema changes, and only for that page. A styling, layout or shared-component change is not a reason. On the price guide, the schema's `dateModified` is the date printed on the page (`UPDATED_ISO`).
 

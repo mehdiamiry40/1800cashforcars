@@ -133,6 +133,7 @@ export default async function ContentPageRoute({
           description={p.description}
           path={`/${p.slug}`}
           areaServed={areas.map((a) => `${a.name}, ${a.state}`)}
+          offer={p.schemaOffer}
         />
       )}
       {p.slug === "services" && (

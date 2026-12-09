@@ -331,8 +331,10 @@ describe("reviews", () => {
     assert.doesNotMatch(html, /<blockquote/);
   });
 
+  // The reviews are on the A Plus Car Removal listing. The line under the quote heading read "438 reviews on
+  // Google" with five stars and no name, beside this brand's form (9 December 2026 spam-policy audit).
   it("shows the reviews line under the heading of every quote card that carries the contract heading", async () => {
-    const line = `${site.googleRating.count} reviews on Google`;
+    const line = `${site.googleRating.count} reviews on Google for ${site.googleBusinessName}`;
     let cards = 0;
     await everyPage((path, html) => {
       for (const match of html.matchAll(new RegExp(`${contractHeading}(.{0,900})`, "g"))) {
@@ -343,6 +345,45 @@ describe("reviews", () => {
       }
     });
     assert.ok(cards >= 19, `only ${cards} quote cards were found`);
+  });
+
+  it("names the Google listing wherever the review count is shown", async () => {
+    assert.notEqual(site.googleBusinessName, site.name);
+    await everyPage((path, html) => {
+      const page = text(html);
+      for (const match of page.matchAll(new RegExp(`.{0,60}\\b${site.googleRating.count} (?:Google reviews|reviews on Google).{0,80}`, "g"))) {
+        assert.ok(match[0].includes(site.googleBusinessName), `${path}: "${tidy(match[0])}" does not say whose reviews these are`);
+      }
+    });
+  });
+
+  // A rating copied from Google Maps is not allowed as review markup, and these reviews are of another listing.
+  it("keeps the rating out of structured data on every page and in the layout", async () => {
+    const ratingMarkup = /aggregateRating|reviewRating|ratingValue|reviewCount|ratingCount|"@type":\s*"(Review|AggregateRating|Rating)"|"review":/i;
+    await everyPage((path, html) => {
+      for (const node of jsonLdIn(html)) assert.doesNotMatch(JSON.stringify(node), ratingMarkup, path);
+    });
+    assert.doesNotMatch(readFileSync("src/app/layout.tsx", "utf8"), ratingMarkup);
+    assert.doesNotMatch(readFileSync("src/components/JsonLd.tsx", "utf8"), ratingMarkup);
+  });
+});
+
+describe("Service schema offer", () => {
+  const serviceOf = async (path: string) =>
+    jsonLdIn(await htmlOf(path)).find((node) => node["@type"] === "Service") as { offers?: { description?: string } } | undefined;
+
+  // The truck page says "Pickup is free for most trucks". Its schema said "free pickup" for every job.
+  it("does not promise free pickup in the truck page's schema, which the page does not promise", async () => {
+    assert.match(text(await htmlOf("/truck-removal")), /Pickup is free for most trucks/);
+    const offer = (await serviceOf("/truck-removal"))?.offers?.description ?? "";
+    assert.ok(offer, "/truck-removal has no offer line");
+    assert.doesNotMatch(offer, /free (pickup|towing|removal)/i);
+  });
+
+  it("keeps the standard offer line on the other service pages", async () => {
+    for (const path of ["/cash-for-cars", "/car-removals", "/scrap-car-removal", "/car-wreckers", "/car-disposal"]) {
+      assert.equal((await serviceOf(path))?.offers?.description, "Free quote, free pickup and payment on collection", path);
+    }
   });
 });
 
