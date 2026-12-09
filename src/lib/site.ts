@@ -45,7 +45,7 @@ export const site = {
   // Star rating and review count on the A Plus Car Removal Google listing. Update now and then; blank count hides the quote-card line.
   // The quote card shows the count as plain text. It is not in structured data.
   // Do not mark it up as AggregateRating or Review.
-  googleRating: { score: "5.0", count: 438 },
+  googleRating: { score: "5.0", count: 451 },
   // Headline figure, e.g. "$15,000" → "GET UP TO $15,000". Leave blank to show "GET TOP CASH".
   // Only use a figure you genuinely pay; it's an advertised claim under Australian Consumer Law.
   maxPayout: "",

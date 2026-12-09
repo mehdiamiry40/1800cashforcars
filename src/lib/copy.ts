@@ -37,6 +37,8 @@ export type ContentPage = {
   label?: string;
   metaTitle: string;
   description: string;
+  /** The offer line in this page's Service schema, where the standard one says more than the page does. */
+  schemaOffer?: string;
   intro?: string;
   /** One line under the intro, usually a hand-off link to a neighbouring page. */
   introNote?: CopyParagraph;

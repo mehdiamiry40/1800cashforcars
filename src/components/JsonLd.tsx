@@ -20,7 +20,10 @@ export const websiteNode = {
 // Service offered on a page, linked to the business in the root layout.
 // Every Service node on the site has the same shape: `@id` is the page's canonical URL plus #service,
 // and `url` is that canonical URL. area-schema.ts builds the same pair for the hand-written location pages.
-export function ServiceLd({ name, serviceType, description, path, areaServed }: { name: string; serviceType: string; description: string; path: string; areaServed: string[] }) {
+// `offer` is the one-line offer. A page whose copy does not promise free pickup for every job passes its own.
+export const standardOffer = "Free quote, free pickup and payment on collection";
+
+export function ServiceLd({ name, serviceType, description, path, areaServed, offer = standardOffer }: { name: string; serviceType: string; description: string; path: string; areaServed: string[]; offer?: string }) {
   return (
     <JsonLd
       data={{
@@ -33,7 +36,7 @@ export function ServiceLd({ name, serviceType, description, path, areaServed }: 
         url: `${site.url}${path}`,
         provider: { "@id": `${site.url}/#business` },
         areaServed: areaServed.map((name) => ({ "@type": "Place", name })),
-        offers: { "@type": "Offer", priceCurrency: "AUD", description: "Free quote, free pickup and payment on collection" },
+        offers: { "@type": "Offer", priceCurrency: "AUD", description: offer },
       }}
     />
   );

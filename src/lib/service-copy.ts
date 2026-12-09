@@ -329,7 +329,9 @@ export const carRemovalsPage: ContentPage = {
 
 export const truckRemovalPage: ContentPage = {
   slug: "truck-removal",
-  updated: "2026-11-26T11:37:26+10:00",
+  updated: "2026-12-09T13:08:00+10:00",
+  // The page says pickup is free for most trucks, not all, so its schema does not say "free pickup".
+  schemaOffer: "Free quote and payment on collection",
   // This page owns "cash for old trucks". Those searches were landing on the homepage, which now
   // links here. The Gold Coast and the other areas stay in the copy, not in the title.
   intro:
