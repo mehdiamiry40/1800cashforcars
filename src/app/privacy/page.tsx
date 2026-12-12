@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 // provider that receives visitor or lead data is added or removed, or when the site starts keeping
 // something new: src/lib/quote.ts (email, database, logs), src/lib/ad-source.ts (how a visitor reached
 // the site), src/lib/openai-ads-capi.ts and src/app/layout.tsx (ad tags), and src/app/api/autoval (AutoVal).
-const LAST_UPDATED = "23 November 2026";
+const LAST_UPDATED = "12 December 2026";
 
 // The number plate only goes to the lookup service while that service is switched on.
 const regoLookup = regoLookupEnabled();
@@ -99,6 +99,11 @@ export default function PrivacyPage() {
         opened, the website that linked you to it and any ad or campaign tag on that link. It keeps this in your
         browser until you close the tab and sends it with the quote form. It is saved with your quote request and
         included in the email to our business inbox.
+      </p>
+      <p>
+        When we receive your quote, your browser uses a one-way hash to turn your phone number and any email
+        address you provide into codes. Google Ads can match these codes against its own records to see which
+        ads led to quotes. This matching step does not send your name, vehicle details or message to Google.
       </p>
       <p>
         When you send a quote request, our server also tells OpenAI that a request was made, so it can be matched

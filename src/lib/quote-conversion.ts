@@ -1,4 +1,5 @@
 import { track } from "@vercel/analytics";
+import { withGoogleQuoteData } from "@/lib/google-ads";
 import { measureOpenAiLead } from "@/lib/openai-ads";
 
 type Gtag = (...args: unknown[]) => void;
@@ -23,12 +24,21 @@ export function reportCallTap(sendTo: string = GOOGLE_ADS_CALL_CONVERSION): bool
  * Browser-side measurement for one accepted quote: Vercel Analytics, the Google Ads conversion and the
  * ChatGPT Ads lead. Call it only for a real lead. Honeypots, validation errors and rate limits are not leads.
  */
-export function reportQuoteLead(ref: string | null, page: string, form: string): void {
-  track("quote_submitted", { page, form });
-  // Google Ads conversion: "1800CFC - Quote form".
-  (window as { gtag?: Gtag }).gtag?.("event", "conversion", {
-    send_to: "AW-11027669589/ZYZ_CMOYvYwdENXEs4op",
-  });
-  // One ChatGPT Ads lead per quote reference.
-  if (ref) measureOpenAiLead(ref);
+export async function reportQuoteLead(ref: string, page: string, form: string, answers?: FormData): Promise<void> {
+  if (!ref) return;
+  // A native post reaches the thank-you page with only the reference. Keep its ordinary
+  // conversion without storing contact details in the URL, cookies or session storage.
+  const google = withGoogleQuoteData(answers, () => {
+    (window as { gtag?: Gtag }).gtag?.("event", "conversion", {
+      send_to: "AW-11027669589/ZYZ_CMOYvYwdENXEs4op",
+      transaction_id: ref,
+    });
+  }).catch(() => { /* Ignore a blocked Google tag. */ });
+  try {
+    track("quote_submitted", { page, form });
+    measureOpenAiLead(ref);
+  } catch {
+    // Analytics errors must not replace the thank-you screen with a failed-send message.
+  }
+  await google;
 }
