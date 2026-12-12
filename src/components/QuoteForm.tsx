@@ -113,6 +113,9 @@ export function QuoteForm({
         return;
       }
       setState({ ok: data.ok, message: data.message, lead: data.lead, ref: typeof data.ref === "string" ? data.ref : undefined });
+      // Report once from the response with the original answers, even after the form unmounts.
+      const ref = quoteLeadEventId(data);
+      if (ref) void reportQuoteLead(ref, pathname, variant, body);
     } catch {
       setState({
         ok: false,
@@ -123,11 +126,6 @@ export function QuoteForm({
       setPending(false);
     }
   }
-
-  useEffect(() => {
-    if (!state?.ok || !state.lead) return;
-    reportQuoteLead(quoteLeadEventId(state), pathname, variant);
-  }, [state, pathname, variant]);
 
   if (state?.ok) {
     return <QuoteThanks>{state.ref ? <p className="mt-1">Your reference: {state.ref}</p> : null}</QuoteThanks>;
