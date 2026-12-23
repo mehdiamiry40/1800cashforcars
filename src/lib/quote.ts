@@ -5,6 +5,7 @@ import { scheduleOpenAiServerLead } from "@/lib/openai-ads-capi";
 import { site } from "@/lib/site";
 import type { QuoteState } from "@/lib/quote-state";
 import { quoteEmailError } from "@/lib/quote-email";
+import { cleanQuotePhone, quotePhoneError } from "@/lib/quote-phone";
 import { generateQuoteRef } from "@/lib/quote-ref";
 import { MIN_SUBMIT_MS, QUOTE_HONEYPOT_FIELD } from "@/lib/quote-spam";
 import { insertQuoteSubmission, isAttributionColumnMissing, isQuoteRefConflict, QUOTE_FIELDS, type QuoteLead } from "@/lib/quote-store";
@@ -104,7 +105,7 @@ function leadProblem(lead: QuoteLead, yearInput: string, now: number): string | 
   }
   const yearProblem = quoteYearError(yearInput, new Date(now));
   if (yearProblem) return yearProblem;
-  if (!/^[\d\s()+-]{8,}$/.test(lead.phone)) return "Please enter a valid phone number.";
+  if (quotePhoneError(lead.phone)) return "Please enter a valid phone number.";
   return quoteEmailError(lead.email);
 }
 
@@ -152,7 +153,7 @@ export async function processQuote(formData: FormData, headerSource: HeaderSourc
     const lead: QuoteLead = {
       ref: "",
       name: textField("name"),
-      phone: textField("phone"),
+      phone: cleanQuotePhone(textField("phone")),
       email: textField("email"),
       address: textField("address"),
       make: textField("make"),

@@ -85,6 +85,19 @@ describe("quote submission", () => {
     }
   });
 
+  it("refuses a phone number that cannot be rung, and tidies one that can", async () => {
+    for (const [i, phone] of ["--------", "0423 514", "042351411"].entries()) {
+      const result = await processQuote(quoteForm({ phone }), ip(`203.0.113.${200 + i}`), NOW);
+      assert.deepEqual([result.status, result.message], [400, "Please enter a valid phone number."], phone);
+    }
+    assert.equal(calls.length, 0);
+    process.env.RESEND_API_KEY = "test";
+    process.env.LEAD_TO_EMAIL = "leads@example.com";
+    const result = await processQuote(quoteForm({ phone: "\u202a0423.514.111\u202c" }), ip("203.0.113.210"), NOW);
+    assert.equal(result.ok, true);
+    assert.match(calls[0].body, /Phone: 0423\.514\.111\\n/);
+  });
+
   it("accepts an empty description and still emails the other fields", async () => {
     process.env.RESEND_API_KEY = "re_test_key";
     process.env.LEAD_TO_EMAIL = "leads@example.com";
