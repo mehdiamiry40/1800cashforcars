@@ -526,7 +526,7 @@ describe("phone layout", () => {
   const source = (file: string) => readFileSync(file, "utf8");
 
   it("gives the remaining small links and the checkbox a 44px target", () => {
-    assert.match(source("src/components/QuoteForm.tsx"), /<Link href="\/privacy" className="[^"]*\bmin-h-11\b[^"]*">Privacy<\/Link>/);
+    assert.match(source("src/components/QuoteForm.tsx"), /<Link href="\/privacy" [^>]*className="[^"]*\bmin-h-11\b[^"]*">Privacy</);
     assert.match(source("src/app/contact-us/page.tsx"), /<a href=\{`mailto:\$\{site\.email\}`\} className="[^"]*\bmin-h-11\b/);
     assert.match(source("src/app/locations/[slug]/page.tsx"), /<summary className="[^"]*\bmin-h-11\b[^"]*">View covered suburbs/);
     // A suburb link inside a sentence: padding makes it 17px + 28px tall without changing the line.

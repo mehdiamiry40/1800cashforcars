@@ -5,6 +5,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import QuotePage from "../src/app/quote/page";
 import { QuoteForm, QuoteFormHeading } from "../src/components/QuoteForm";
+import { cleanQuotePhone, quotePhoneError } from "../src/lib/quote-phone";
 import { QUOTE_HONEYPOT_FIELD } from "../src/lib/quote-spam";
 import { QUOTE_STEPS, quoteStepErrors } from "../src/lib/quote-steps";
 
@@ -108,7 +109,37 @@ describe("quote form steps", () => {
     const actions = (name: string) => form.match(new RegExp(`<div class="quote-actions ${name}">(.*?)</div>`))?.[1] ?? "";
     assert.equal(text(actions("quote-actions-car")), "Next");
     assert.match(actions("quote-actions-you"), /<button type="submit"[^>]*>Get a free quote</);
-    assert.equal(text(actions("quote-actions-you")), "Get a free quoteBack");
+    // Back is on the left, so it comes first for the keyboard too. It must not be the button Enter presses.
+    assert.equal(text(actions("quote-actions-you")), "BackGet a free quote");
+    assert.equal([...form.matchAll(/type="submit"/g)].length, 1);
+  });
+
+  // The label used to be the placeholder, so it went as soon as something was typed.
+  it("shows a label on every field, whether or not anything is typed in it", () => {
+    const labels = Object.fromEntries([...form.matchAll(/<label class="quote-field"><span class="quote-label">([^<]*(?:<span[^>]*>[^<]*<\/span>)?)<\/span>(?:(?!<\/label>).)*?\sname="([^"]+)"/g)].map((m) => [m[2], text(m[1])]));
+    assert.deepEqual(labels, {
+      make: "Make",
+      model: "Model",
+      year: "Year",
+      address: "Suburb",
+      description: "Condition (optional)",
+      name: "Your name",
+      phone: "Mobile",
+      email: "Email (optional)",
+      expected: "Your price",
+    });
+    const css = readFileSync("src/app/globals.css", "utf8");
+    assert.doesNotMatch(css.match(/\.quote-label \{[^}]*\}/)?.[0] ?? "clip", /clip|hidden|position: absolute|display: none/);
+  });
+
+  // "Check the highlighted fields." was shown with no field highlighted.
+  it("has a style that highlights a field with a problem", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    assert.match(css, /\.quote-field:has\(\[aria-invalid="true"\]\) \{[^}]*border-color:[^}]*background:/);
+  });
+
+  it("opens Privacy in a new tab, so what has been typed is kept", () => {
+    assert.match(form, /<a (?=[^>]*href="\/privacy")(?=[^>]*target="_blank")[^>]*>Privacy<span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/);
   });
 
   it("gives two forms on one page different ids", () => {
@@ -145,6 +176,18 @@ describe("quote form steps", () => {
       email: "Enter a valid email address, or leave it blank.",
     });
     assert.deepEqual(quoteStepErrors(1, answers({ name: "Sam", phone: "0400 000 000" }), now), {});
+  });
+
+  it("accepts the ways people write a phone number", () => {
+    for (const phone of ["0423514111", "0423 514 111", "0423.514.111", "0423-514-111", "+61 423 514 111", "+61 (0)423 514 111", "61423514111", "423 514 111", "(07) 3277 1234", "3277 1234", "6141 2345", "+64 21 123 4567", "0423 514 111 0412 345 678", "\u202a0423\u2011514\u2011111\u202c"]) {
+      assert.equal(quotePhoneError(phone), null, `${phone} was refused`);
+    }
+    assert.equal(cleanQuotePhone(" \u202a0423\u2011514\u2011111\u202c "), "0423-514-111");
+  });
+
+  it("refuses a number nobody could ring back", () => {
+    for (const phone of ["", "--------", "((((((((", "0423 514", "call me on 0423514111"]) assert.match(quotePhoneError(phone) ?? "", /at least 8 digits/, `${phone} was accepted`);
+    for (const phone of ["042351411", "0423 514 1111", "+61 423 514 11", "+61 0423 514 11"]) assert.match(quotePhoneError(phone) ?? "", /should have 10 digits/, `${phone} was accepted`);
   });
 
   it("pre-fills the car on step 1 from an AutoVal valuation", () => {
