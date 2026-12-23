@@ -256,25 +256,6 @@ textarea {
   min-height: 52px;
   box-shadow: 0 8px 20px -10px rgba(30, 37, 164, 0.65);
 }
-.hero-quote form {
-  gap: 10px;
-}
-.hero-quote .field {
-  min-height: 48px;
-  border-color: #8995a3;
-  padding-top: 11px;
-  padding-bottom: 11px;
-  font-size: 16px;
-}
-.hero-quote .field::placeholder {
-  color: #59647b;
-}
-.hero-quote .field:focus {
-  border-color: var(--color-brand);
-}
-.hero-quote textarea.field {
-  min-height: 76px;
-}
 /* The rating sits under the quote heading. Keep the gap tight so the first field stays in view.
    The line is a link, so its box is 44px tall for a thumb. The negative top margin takes the extra
    height back, which leaves the words and the first field exactly where a 20px line put them. */
@@ -296,13 +277,120 @@ textarea {
   margin-top: -10px;
   margin-bottom: 0;
 }
+/* When the line is too long for the card, its words wrap beside the stars and the box grows down. The stars
+   used to be left on a line of their own, over the heading. The margin puts a single line mid-box. */
+.quote-box .google-reviews-signal {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.quote-box .google-reviews-signal > * {
+  margin-top: 12px;
+}
+.quote-box .google-reviews-signal > :first-child {
+  flex: none;
+}
 /* Full-width call control under the quote form. btn is content-sized from the small breakpoint. */
 .quote-call {
   width: 100%;
 }
-/* Field pairs respond to their available width, including narrow tablet sidebars. */
+/* The quote form. Its rows respond to the width of the card, not the screen: the card is as narrow on a small
+   laptop as on a phone. */
 .quote-form {
   container: quote-fields / inline-size;
+  display: grid;
+  gap: 10px;
+}
+.quote-vehicle-row,
+.quote-contact-row {
+  display: grid;
+  align-items: start;
+  gap: inherit;
+}
+/* Make and model share a row, then year and suburb, so a name like Mercedes-Benz fits on a phone. */
+.quote-vehicle-row {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.quote-vehicle-row > * {
+  grid-column: span 3;
+}
+@container quote-fields (min-width: 280px) {
+  .quote-vehicle-row > :nth-child(3) {
+    grid-column: span 2;
+  }
+  .quote-vehicle-row > :nth-child(4) {
+    grid-column: span 4;
+  }
+}
+@container quote-fields (min-width: 480px) {
+  .quote-contact-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* One box: the label, then what is typed. The box draws the border and the focus ring for the field in it. */
+.quote-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-height: 56px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-muted);
+  background: #fff;
+  cursor: text;
+}
+.quote-field:focus-within {
+  border-color: var(--color-brand);
+  outline: 2px solid var(--color-brand);
+  outline-offset: -1px;
+}
+.quote-field:has([aria-invalid="true"]) {
+  border-color: #b91c1c;
+  outline-color: #b91c1c;
+  background: #fef2f2;
+}
+.quote-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.quote-form .field {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  /* 16px or more, or an iPhone zooms in when the field is tapped. */
+  font-size: 17px;
+  line-height: 24px;
+}
+.quote-form .field::placeholder {
+  color: #59647b;
+}
+/* Keep the browser's autofill tint from painting a strip across the middle of the box. */
+.quote-form .field:autofill {
+  box-shadow: inset 0 0 0 2rem #fff;
+}
+.quote-form textarea.field {
+  /* Grows with what is typed. A browser without field-sizing keeps the handle to drag instead. */
+  field-sizing: content;
+  max-height: 120px;
+  resize: vertical;
+}
+@supports (field-sizing: content) {
+  .quote-form textarea.field {
+    resize: none;
+  }
+}
+/* The car from the first step, above the contact fields. */
+.quote-car {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 /* The form is asked in two steps. A checkbox in the form says which one shows: unticked is the car, ticked
    is who to ring back. The price field is in neither step, so it is on screen for both. */
@@ -321,24 +409,53 @@ textarea {
 .quote-steps-switch:checked ~ .quote-step-car:is(:has(.field:invalid), :focus-within) {
   display: grid;
 }
+.quote-actions {
+  margin-top: 4px;
+}
+.quote-actions-you {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.quote-form .quote-back {
+  width: auto;
+}
+/* The narrowest cards: a 320px phone, and the sidebar on a small laptop. Keeps the send button on one line and
+   the whole of the price prompt in its box. */
+@container quote-fields (max-width: 319px) {
+  .quote-field {
+    padding-inline: 8px;
+  }
+  .quote-form .field {
+    font-size: 16px;
+  }
+  .quote-actions-you > * {
+    padding-inline: 12px;
+  }
+  .quote-actions-you > .btn-brand > svg {
+    display: none;
+  }
+}
 .quote-step-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
-  font-size: 16px;
-  font-weight: 600;
+  justify-content: space-between;
+  gap: 6px 8px;
   line-height: 1.3;
   color: var(--color-navy);
 }
-.quote-step-count {
-  font-size: 14px;
+.quote-step-title {
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+}
+/* Read first ("Step 1 of 2 Car details"), shown on the right. */
+.quote-step-count {
+  order: 1;
+  font-size: 14px;
+  font-weight: 600;
 }
 .quote-step-bar {
   display: grid;
+  order: 2;
   flex-basis: 100%;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
@@ -349,14 +466,6 @@ textarea {
 }
 .quote-step-bar > .quote-step-bar-on {
   background: var(--color-logo);
-}
-.quote-field-row {
-  grid-template-columns: minmax(0, 1fr);
-}
-@container quote-fields (min-width: 360px) {
-  .quote-field-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 639px) {
   body {
@@ -395,29 +504,6 @@ textarea {
 }
 
 /* Phone layouts use compact rows and keep the quote action within easy reach. */
-.quote-contact-row,
-.quote-vehicle-row {
-  grid-template-columns: minmax(0, 1fr);
-}
-@container quote-fields (min-width: 280px) {
-  .quote-vehicle-row {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(4.25rem, 0.72fr);
-  }
-}
-@container quote-fields (min-width: 280px) {
-  @media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
-    .quote-contact-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-}
-@container quote-fields (min-width: 320px) {
-  @media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
-    .quote-field-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-}
 @media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
   html {
     scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
@@ -476,25 +562,18 @@ textarea {
     font-size: 13px;
     line-height: 1.2;
   }
+  .quote-box.hero-quote .google-reviews-signal > * {
+    margin-top: 10px;
+  }
+  .quote-box > .quote-head + .google-reviews-signal {
+    font-size: 13px;
+    line-height: 1.2;
+  }
   .quote-form {
     gap: 8px;
   }
-  .quote-form .field {
-    min-height: 44px;
-    padding-top: 9px;
-    padding-bottom: 9px;
-    font-size: 16px;
-    border-color: #8995a3;
-  }
-  .quote-form .field:focus {
-    border-color: var(--color-brand);
-  }
-  .quote-form textarea.field {
-    min-height: 64px;
-  }
-  .quote-contact-row,
-  .quote-vehicle-row {
-    gap: 10px;
+  .quote-field {
+    min-height: 54px;
   }
   .mobile-actions {
     display: grid;
@@ -690,36 +769,4 @@ textarea {
   .mobile-menu .font-logo > span {
     font-size: 12px;
   }
-}
-
-/* Quote form labels: hidden while the placeholder shows, then floated onto the top border once the field has a value. */
-.quote-form label {
-  position: relative;
-}
-.field-float {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-.quote-form label:has(.field:not(:placeholder-shown)) .field-float {
-  top: -0.6em;
-  left: 0.55rem;
-  z-index: 1;
-  width: auto;
-  height: auto;
-  margin: 0;
-  padding: 0 4px;
-  overflow: visible;
-  clip-path: none;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--color-navy);
-  background: linear-gradient(to bottom, transparent 50%, #fff 50%);
 }

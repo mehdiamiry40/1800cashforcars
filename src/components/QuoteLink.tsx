@@ -29,8 +29,9 @@ export function QuoteLink({ from, className, children, onActivate }: { from: str
         if (!form) return; // no form on this page: Link opens /quote
         e.preventDefault();
         form.scrollIntoView({ behavior: "smooth", block: "start" });
-        // Put the cursor in the first box on desktop; on phones that would pop the keyboard over the form.
-        if (matchMedia("(pointer: fine)").matches) form.querySelector<HTMLInputElement>("input[name=make]")?.focus({ preventScroll: true });
+        // Put the cursor in the first box showing on desktop, which is the name when the form is on its second
+        // step. On phones that would pop the keyboard over the form.
+        if (matchMedia("(pointer: fine)").matches) [...form.querySelectorAll<HTMLElement>(".field")].find((el) => el.offsetParent !== null)?.focus({ preventScroll: true });
       }}
     >
       {children}
